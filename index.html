@@ -1,0 +1,715 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Trivia de Semiología Clínica</title>
+    <style>
+        :root {
+            --bg-gradient: linear-gradient(135deg, #0f172a 0%, #1e1e38 100%);
+            --card-bg: rgba(30, 41, 59, 0.7);
+            --border-color: rgba(255, 255, 255, 0.08);
+            --text-main: #f8fafc;
+            --text-muted: #94a3b8;
+            
+            /* Colores de Estado - Estilo Neón */
+            --primary-neon: #06b6d4;
+            --success-neon: #10b981;
+            --warning-neon: #f59e0b;
+            --danger-neon: #ef4444;
+            
+            --correct-bg: rgba(16, 185, 129, 0.15);
+            --incorrect-bg: rgba(239, 68, 68, 0.15);
+        }
+
+        body {
+            font-family: 'SF Pro Display', -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, sans-serif;
+            background: var(--bg-gradient);
+            color: var(--text-main);
+            margin: 0;
+            padding: 20px;
+            display: flex;
+            justify-content: center;
+            align-items: center;
+            min-height: 100vh;
+            box-sizing: border-box;
+        }
+
+        .quiz-container {
+            background: var(--card-bg);
+            backdrop-filter: blur(16px);
+            -webkit-backdrop-filter: blur(16px);
+            border: 1px solid var(--border-color);
+            border-radius: 24px;
+            box-shadow: 0 20px 40px rgba(0, 0, 0, 0.3);
+            width: 100%;
+            max-width: 680px;
+            padding: 35px;
+            box-sizing: border-box;
+            transition: all 0.3s ease;
+        }
+
+        header {
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+            margin-bottom: 25px;
+        }
+
+        h1 {
+            font-size: 1.1rem;
+            font-weight: 600;
+            letter-spacing: 0.5px;
+            text-transform: uppercase;
+            color: var(--text-muted);
+            margin: 0;
+        }
+
+        .score-badge {
+            background: rgba(6, 182, 212, 0.15);
+            color: var(--primary-neon);
+            border: 1px solid rgba(6, 182, 212, 0.3);
+            padding: 8px 20px;
+            border-radius: 30px;
+            font-weight: 700;
+            font-size: 1.1rem;
+            letter-spacing: 0.5px;
+            box-shadow: 0 0 15px rgba(6, 182, 212, 0.1);
+            transition: all 0.4s cubic-bezier(0.4, 0, 0.2, 1);
+        }
+
+        .progress-bar {
+            background: rgba(255, 255, 255, 0.05);
+            height: 6px;
+            border-radius: 10px;
+            margin-bottom: 35px;
+            overflow: hidden;
+        }
+
+        .progress-fill {
+            background: linear-gradient(90deg, var(--primary-neon), #3b82f6);
+            height: 100%;
+            width: 0%;
+            transition: width 0.4s ease;
+            box-shadow: 0 0 10px rgba(6, 182, 212, 0.5);
+        }
+
+        .question-text {
+            font-size: 1.3rem;
+            font-weight: 500;
+            line-height: 1.6;
+            margin-bottom: 30px;
+            color: var(--text-main);
+        }
+
+        .options-container {
+            display: flex;
+            flex-direction: column;
+            gap: 14px;
+        }
+
+        .option-btn {
+            background: rgba(255, 255, 255, 0.03);
+            border: 1px solid rgba(255, 255, 255, 0.08);
+            border-radius: 16px;
+            padding: 18px 22px;
+            font-size: 1rem;
+            line-height: 1.4;
+            text-align: left;
+            cursor: pointer;
+            transition: all 0.25s cubic-bezier(0.4, 0, 0.2, 1);
+            color: var(--text-main);
+        }
+
+        .option-btn:hover:not([disabled]) {
+            background: rgba(255, 255, 255, 0.08);
+            border-color: var(--primary-neon);
+            transform: translateY(-2px);
+            box-shadow: 0 5px 15px rgba(0, 0, 0, 0.2);
+        }
+
+        .option-btn:active:not([disabled]) {
+            transform: translateY(0);
+        }
+
+        .option-btn[disabled] {
+            cursor: not-allowed;
+            opacity: 0.6;
+        }
+
+        .option-btn.correct {
+            background: var(--correct-bg) !important;
+            border-color: var(--success-neon) !important;
+            color: #a7f3d0 !important;
+            font-weight: 600;
+            box-shadow: 0 0 15px rgba(16, 185, 129, 0.15);
+            opacity: 1 !important;
+        }
+
+        .option-btn.incorrect {
+            background: var(--incorrect-bg) !important;
+            border-color: var(--danger-neon) !important;
+            color: #fca5a5 !important;
+            box-shadow: 0 0 15px rgba(239, 68, 68, 0.15);
+            opacity: 1 !important;
+        }
+
+        .feedback-box {
+            margin-top: 25px;
+            padding: 20px;
+            border-radius: 16px;
+            background: rgba(255, 255, 255, 0.04);
+            border-left: 4px solid var(--primary-neon);
+            display: none;
+            line-height: 1.5;
+            font-size: 0.95rem;
+            color: #cbd5e1;
+        }
+
+        .feedback-box.show {
+            display: block;
+            animation: fadeIn 0.4s ease;
+        }
+
+        .action-btn {
+            margin-top: 30px;
+            width: 100%;
+            background: linear-gradient(135deg, var(--primary-neon) 0%, #0284c7 100%);
+            color: white;
+            border: none;
+            padding: 16px;
+            font-size: 1.05rem;
+            font-weight: 600;
+            border-radius: 16px;
+            cursor: pointer;
+            display: none;
+            box-shadow: 0 4px 15px rgba(6, 182, 212, 0.3);
+            transition: all 0.25s ease;
+        }
+
+        .action-btn:hover {
+            transform: translateY(-2px);
+            box-shadow: 0 6px 20px rgba(6, 182, 212, 0.4);
+        }
+
+        .action-btn:active {
+            transform: translateY(0);
+        }
+
+        .result-screen {
+            text-align: center;
+            display: none;
+            animation: fadeIn 0.5s ease;
+        }
+
+        .result-screen h2 {
+            font-size: 2.2rem;
+            font-weight: 700;
+            margin-bottom: 10px;
+            background: linear-gradient(90deg, #fff, var(--text-muted));
+            -webkit-background-clip: text;
+            -webkit-text-fill-color: transparent;
+        }
+
+        .final-score {
+            font-size: 4.5rem;
+            font-weight: 800;
+            color: var(--primary-neon);
+            margin: 20px 0;
+            text-shadow: 0 0 30px rgba(6, 182, 212, 0.2);
+        }
+
+        .stats {
+            font-size: 1.1rem;
+            color: var(--text-muted);
+            margin-bottom: 35px;
+        }
+
+        @keyframes fadeIn {
+            from { opacity: 0; transform: translateY(10px); }
+            to { opacity: 1; transform: translateY(0); }
+        }
+
+        /* Ajustes específicos para iPhone/Móvil */
+        @media (max-width: 480px) {
+            .quiz-container {
+                padding: 22px;
+                border-radius: 20px;
+            }
+            .question-text {
+                font-size: 1.15rem;
+            }
+            .option-btn {
+                padding: 15px;
+                font-size: 0.95rem;
+            }
+        }
+    </style>
+</head>
+<body>
+
+<div class="quiz-container">
+    <div id="game-screen">
+        <header>
+            <h1 id="question-counter">Pregunta 1 de 50</h1>
+            <div class="score-badge" id="score-display">Score: 100</div>
+        </header>
+        
+        <div class="progress-bar">
+            <div class="progress-fill" id="progress-bar-fill"></div>
+        </div>
+
+        <div class="question-text" id="question-txt">Cargando pregunta...</div>
+
+        <div class="options-container" id="options-block"></div>
+
+        <div class="feedback-box" id="feedback-block"></div>
+
+        <button class="action-btn" id="next-button" onclick="nextQuestion()">Siguiente Pregunta</button>
+    </div>
+
+    <div id="result-screen" class="result-screen">
+        <h2>¡Examen Finalizado!</h2>
+        <p style="color: var(--text-muted);">Tu puntuación final es:</p>
+        <div class="final-score" id="final-score-txt">100</div>
+        <div class="stats" id="stats-txt">Errores cometidos: 0</div>
+        <p id="performance-message" style="line-height: 1.5; margin-bottom: 30px; color: #cbd5e1;"></p>
+        <button class="action-btn" style="display:block; background: linear-gradient(135deg, #3b82f6 0%, #1d4ed8 100%); box-shadow: 0 4px 15px rgba(59, 130, 246, 0.3);" onclick="resetQuiz()">Reiniciar Juego</button>
+    </div>
+</div>
+
+<script>
+    const quizData = [
+    {
+      "question": "Durante la exploración física de un paciente con sospecha de ascitis, se realiza la percusión del abdomen desde el epigastrio hacia los flancos. ¿Qué hallazgo semiológico clásico confirma la presencia de líquido libre en la cavidad peritoneal?",
+      "options": ["Matidez cambiante", "Timpanismo generalizado", "Desaparición de la matidez hepática (Signo de Jobert)", "Hiperresonancia asimétrica"],
+      "correct": 0,
+      "rationale": "El líquido se desplaza por gravedad al cambiar la posición del paciente, modificando la zona de matidez, lo que distingue al líquido libre del gas o masas fijas."
+    },
+    {
+      "question": "¿Cómo se define semiológicamente el 'Signo de Blumberg' y qué patología orienta principalmente?",
+      "options": ["Dolor a la palpación profunda en el hipocomprio derecho durante la inspiración; orienta a colecistitis aguda.", "Dolor provocado al descomprimir bruscamente la fosa ilíaca derecha; orienta a irritación peritoneal aguda.", "Aparición de equimosis periumbilical; orienta a pancreatitis necrohemorrágica.", "Exacerbación del dolor abdominal al realizar la flexión activa de la cadera derecha; orienta a absceso del psoas."],
+      "correct": 1,
+      "rationale": "También conocido como signo de rebote, refleja la inflamación del peritoneo parietal, altamente sugestivo de apendicitis aguda."
+    },
+    {
+      "question": "Un paciente acude por disnea. Al auscultar el tórax, detectas ruidos continuos, de tono bajo y crujiente, similares a un ronquido, que se modifican o desaparecen con la tos. ¿Qué tipo de ruido respiratorio estás documentando?",
+      "options": ["Estertores crepitantes", "Estridor laríngeo", "Sibilancias", "Roncus"],
+      "correct": 3,
+      "rationale": "Se producen por la presencia de secreciones espesas o moco en las vías aéreas de gran calibre, provocando vibración que se limpia con la tos."
+    },
+    {
+      "question": "Al examinar el pulso arterial de un paciente con insuficiencia aórtica grave, esperas encontrar una expansión rápida y enérgica seguida de un colapso abrupto. ¿Qué nombre recibe este pulso?",
+      "options": ["Pulso alternante", "Pulso tardus y parvus", "Pulso celer o en martillo de agua (Corrigan)", "Pulso paradójico"],
+      "correct": 2,
+      "rationale": "La eyección de un gran volumen sistólico en un sistema arterial con baja presión diastólica genera este ascenso y descenso verticales típicos."
+    },
+    {
+      "question": "¿Cuál es la forma correcta de evaluar y describir el reflejo fotomotor directo durante el examen neurológico de los pares craneales?",
+      "options": ["Iluminar una pupila y observar la contracción (miosis) de esa misma pupila.", "Iluminar un ojo y observar la contracción pupilar en el ojo contralateral.", "Pedir al paciente que mire un objeto lejano y luego uno cercano para evaluar la miosis.", "Acercar un objeto lateralmente para documentar el parpadeo reflejo defensivo."],
+      "correct": 0,
+      "rationale": "El reflejo fotomotor directo valora la vía aferente del II par y la eferente parasimpática del III par del mismo ojo iluminado."
+    },
+    {
+      "question": "El hallazgo de 'fóvea' al ejercer presión con el dedo sobre la región maleolar medial es indicativo de:",
+      "options": ["Infiltración gaseosa subcutánea por bacterias anaerobias", "Edema por acumulación de líquido en el espacio intersticial", "Engrosamiento cutáneo crónico secundario a mixedema", "Insuficiencia arterial periférica con isquemia crítica de la extremidad"],
+      "correct": 1,
+      "rationale": "El signo de la fóvea o de Godet positivo demuestra el desplazamiento del líquido intersticial bajo la presión digital."
+    },
+    {
+      "question": "La disnea que obliga al paciente a permanecer sentado o erguido para poder respirar confortablemente, común en la insuficiencia cardíaca congestiva, se denomina:",
+      "options": ["Platipnea", "Trepopnea", "Disnea paroxística nocturna", "Ortopnea"],
+      "correct": 3,
+      "rationale": "La ortopnea ocurre por la redistribución del flujo sanguíneo desde los miembros inferiores hacia el tórax en decúbito supino, sobrecargando el ventrículo izquierdo."
+    },
+    {
+      "question": "En la exploración del tórax, ¿qué patología pulmonar o pleural produce simultáneamente abolición del murmullo vesicular, matidez a la percusión y abolición de las vibraciones vocales?",
+      "options": ["Derrame pleural masivo", "Neumotórax a tensión", "Síndrome de condensación pulmonar (ej. Neumonía)", "Crisis asmática severa"],
+      "correct": 0,
+      "rationale": "El líquido acumulado en el espacio pleural actúa como un aislante físico que bloquea la transmisión del sonido y las vibraciones, generando matidez."
+    },
+    {
+      "question": "El examen de la marcha revela que el paciente eleva exageradamente la rodilla al caminar para evitar que la punta del pie tropiece con el suelo, dejando caer el antepié de forma brusca ('marcha en estepaje'). ¿A qué alteración neurológica traduce este signo?",
+      "options": ["Lesión de la vía piramidal (espasticidad)", "Disfunción del nervio ciático poplíteo externo (peroneo común)", "Lesión de las vías cordonales posteriores (ataxia sensitiva)", "Síndrome parkinsoniano por déficit de dopamina"],
+      "correct": 1,
+      "rationale": "La debilidad de los músculos dorsiflexores del pie (causada por lesión del nervio peroneo) impide levantar la punta del pie, forzando la compensación de la marcha."
+    },
+    {
+      "question": "Al auscultar los ruidos cardíacos de un paciente joven, percibes un tercer ruido cardíaco (R3). ¿Bajo qué criterio fisiopatológico o clínico se considera un hallazgo patológico?",
+      "options": ["Se considera patológico si se acompaña de síntomas de insuficiencia cardíaca en un adulto mayor, traduciendo sobrecarga de volumen ventricular.", "Siempre es patológico independientemente de la edad del paciente.", "Es patológico si desaparece por completo cuando el paciente adopta la posición de decúbito lateral izquierdo.", "Traduce de forma exclusiva una obstrucción severa al flujo de salida de la válvula aórtica."],
+      "correct": 0,
+      "rationale": "En jóvenes puede ser un hallazgo fisiológico por llenado rápido, pero en adultos denota disfunción ventricular y distensibilidad disminuida (galope por R3)."
+    },
+    {
+      "question": "Un paciente con ictericia indolora presenta en la exploración física una vesícula biliar palpable y distendida, pero no dolorosa (Signo de Courvoisier-Terrier). ¿Qué sospecha diagnóstica orienta prioritariamente este signo?",
+      "options": ["Colelitiasis múltiple con colecistitis escleroatrófica", "Adenocarcinoma de la cabeza del páncreas o tumor periampular", "Hepatitis viral aguda tipo A", "Coledocolitiasis obstructiva aguda impactada"],
+      "correct": 1,
+      "rationale": "La obstrucción neoplásica extrínseca y progresiva del colédoco distal genera dilatación retrógrada masiva y pasiva de la vesícula sin inflamación aguda de su pared."
+    },
+    {
+      "question": "Durante la inspección del tórax de un paciente, observas una secuencia de respiraciones progresivamente más profundas, seguidas de una disminución gradual de la amplitud que culmina en un período de apnea transitoria. ¿Cómo se denomina este patrón respiratorio cíclico?",
+      "options": ["Respiración de Kussmaul", "Respiración de Biot", "Respiración de Cheyne-Stokes", "Respiración apneúsica"],
+      "correct": 2,
+      "rationale": "Este patrón periódico refleja una alteración en la sensibilidad al dióxido de carbono, asociado a insuficiencia cardíaca avanzada o lesiones neurológicas hemisféricas."
+    },
+    {
+      "question": "¿Cuál es la interpretación semiológica correcta ante el hallazgo del 'Signo de Babinski' positivo en un adulto?",
+      "options": ["Refleja una respuesta normal de indemnidad del sistema nervioso central.", "Indica una lesión o disfunción a lo largo de la vía piramidal (corticoespinal).", "Es patognomónico de una polineuropatía desmielinizante periférica.", "Evidencia un compromiso exclusivo de las funciones del cerebelo."],
+      "correct": 1,
+      "rationale": "La extensión dorsal del dedo gordo, habitualmente acompañada de la apertura en abanico de los demás dedos, confirma un daño en la motoneurona superior."
+    },
+    {
+      "question": "Al realizar la palpación del pulso venoso yugular, notas una sobreelevación patológica de la presión venosa durante la inspiración (Signo de Kussmaul). ¿En qué escenario clínico es clásico observar este fenómeno?",
+      "options": ["Pericarditis constrictiva o taponamiento cardíaco", "Choque hipovolémico hemorrágico agudo", "Insuficiencia valvular mitral aislada", "Crisis hipertensiva sistémica"],
+      "correct": 0,
+      "rationale": "La incapacidad de las cavidades derechas para distenderse y recibir el retorno venoso aumentado durante la inspiración genera esta elevación paradójica de la presión yugular."
+    },
+    {
+      "question": "Un paciente refiere dolor lumbar severo. Al realizar la maniobra de Puño-Percusión Lumbar (Signo de Giordano) se desencadena un dolor agudo e intolerable. Este hallazgo sugiere fuertemente:",
+      "options": ["Compromiso inflamatorio del parénquima renal y la pelvis (Pielonefritis aguda)", "Herniación discal L4-L5 con radiculopatía ciática", "Aneurisma de la aorta abdominal roto", "Espasmo muscular de los músculos paravertebrales por lumbago mecánico"],
+      "correct": 0,
+      "rationale": "La vibración transmitida por el golpe despierta un dolor víscero-somático intenso debido a la distensión de la cápsula renal inflamada."
+    },
+    {
+      "question": "La auscultación pulmonar de una zona con condensación tisular (por ejemplo, neumonía consolidada) revela que las palabras articuladas en voz baja por el paciente se escuchan con una nitidez y claridad anormales a través del estetoscopio. ¿Qué nombre recibe este signo?",
+      "options": ["Pectoriloquia áfona", "Broncofonía simple", "Egofonía (Voz de cabra)", "Resonancia anfórica"],
+      "correct": 0,
+      "rationale": "La condensación pulmonar densa actúa como un excelente conductor de las frecuencias acústicas altas de la voz murmurada o susurrada."
+    },
+    {
+      "question": "¿Cuál es la característica principal que diferencia el dolor precordial de origen isquémico (angina de pecho clásica) del dolor pleurítico?",
+      "options": ["El dolor pleurítico se modifica típicamente con los movimientos respiratorios y la tos, mientras que el anginoso no.", "El dolor anginoso es netamente punzante y se localiza a punta de dedo.", "El dolor pleurítico alivia de forma inmediata tras la administración de nitroglicerina sublingual.", "El dolor isquémico aumenta de intensidad al presionar los cartílagos costales."],
+      "correct": 0,
+      "rationale": "El dolor pleural se exacerba con la inspiración profunda debido al roce de las hojas pleurales inflamadas. El dolor isquémico es opresivo y sordo."
+    },
+    {
+      "question": "En un paciente con coma o deterioro neurológico grave, la presencia de pupilas puntiformes (miosis extrema), bilaterales y reactivas a la luz orienta semiológicamente a una lesión localizada a qué nivel del tronco encefálico:",
+      "options": ["La protuberancia (puente)", "El mesencéfalo alto", "El bulbo raquídeo distal", "La corteza occipital bilateral"],
+      "correct": 0,
+      "rationale": "Las lesiones pontinas interrumpen las vías simpáticas descendentes que se originan en el hipotálamo, dejando sin oposición a la vía parasimpática oculomotora."
+    },
+    {
+      "question": "Al realizar la palpación profunda del abdomen en un paciente con sospecha de apendicitis, presionas firmemente la fosa ilíaca izquierda y el paciente manifiesta dolor agudo en la fosa ilíaca derecha. ¿Qué nombre recibe este signo?",
+      "options": ["Signo de Rovsing", "Signo de McBurney", "Signo de Cullen", "Signo de Chvostek"],
+      "correct": 0,
+      "rationale": "La presión sobre el colon descendente moviliza retrógradamente los gases intestinales hacia el ciego, distendiéndolo y despertando dolor en el apéndice inflamado."
+    },
+    {
+      "question": "Un soplo cardíaco sistólico, rudo, eyectivo, que se irradia hacia las arterias carótidas y disminuye su intensidad durante la maniobra de Valsalva, corresponde de manera característica a:",
+      "options": ["Estenosis de la válvula aórtica", "Insuficiencia de la válvula mitral", "Estenosis de la válvula mitral", "Insuficiencia de la válvula aórtica"],
+      "correct": 0,
+      "rationale": "La estenosis aórtica genera un soplo telesistólico creciente-decreciente clásico con propagación a los vasos del cuello debido al chorro de eyección."
+    },
+    {
+      "question": "Frente a un paciente con sospecha de meningitis, flexionas pasivamente el cuello hacia el pecho y observas que este realiza de forma involuntaria una flexión refleja de las rodillas y las caderas. ¿Qué signo se está manifestando?",
+      "options": ["Signo de Brudzinski", "Signo de Kernig", "Signo de Romberg", "Signo de Lhermitte"],
+      "correct": 0,
+      "rationale": "Es un signo de irritación meníngea donde el estiramiento de la duramadre espinal induce una flexión refleja de los miembros inferiores para disminuir la tensión neural."
+    },
+    {
+      "question": "La coloración azulada o violácea de la piel y mucosas (cianosis) que se localiza exclusivamente en los dedos de las manos y de los pies, manteniéndose las mucosas yugales y sublinguales rosadas y calientes, se clasifica como:",
+      "options": ["Cianosis central", "Cianosis periférica", "Metahemoglobinemia adquirida", "Cianosis diferencial"],
+      "correct": 1,
+      "rationale": "Es causada por un enlentecimiento de la circulación sanguínea local y una extracción exagerada de oxígeno en los tejidos periféricos debido a vasoconstricción."
+    },
+    {
+      "question": "Al examinar las uñas de un paciente con antecedentes de neumopatía crónica o cardiopatía congénita cianótica, notas una pérdida del ángulo normal entre la base de la uña y el dedo, junto con un engrosamiento de la falange distal. ¿Cómo se describe clínicamente este hallazgo?",
+      "options": ["Coiloniquia (Uñas en cuchara)", "Líneas de Beau", "Acropaquia (Dedos en palillo de tambor)", "Onicólisis infecciosa"],
+      "correct": 2,
+      "rationale": "Refleja proliferación de tejido conectivo vascular en la base ungueal inducido por hipoxia tisular crónica o factores de crecimiento endotelial."
+    },
+    {
+      "question": "Durante la anamnesis de un paciente, este refiere la expulsión brusca y masiva de una gran cantidad de esputo purulento o líquido tras un acceso violento de tos. ¿Qué término semiológico define este cuadro?",
+      "options": ["Vómica", "Hemoptisis", "Broncorrea", "Sialorrea crónica"],
+      "correct": 0,
+      "rationale": "La vómica representa la apertura accidental de una colección purulenta o cavitaria (como un absceso pulmonar o quiste hidatídico) hacia el árbol bronquial."
+    },
+    {
+      "question": "¿Qué alteración del lenguaje se está evaluando cuando le pides a un paciente que nombre objetos comunes (como un reloj o una pluma) y este es incapaz de recuperar la palabra exacta, a pesar de comprender su uso?",
+      "options": ["Afasia de Broca (motora)", "Afasia de Wernicke (sensitiva)", "Afasia nominal (Anomia)", "Disartria periférica"],
+      "correct": 2,
+      "rationale": "Es la incapacidad selectiva para evocar los nombres o sustantivos de los objetos, conservando las estructuras gramaticales y la articulación motora."
+    },
+    {
+      "question": "La auscultación pulmonar de una zona con condensación de la vía aérea revela un soplo áspero y sibilancias espiratorias prolongadas en ambos campos pulmonares, orienta clínicamente hacia:",
+      "options": ["Un síndrome obstructivo bronquial (ej. Crisis asmática / EPOC)", "Un neumotórax espontáneo completo izquierdo", "Un foco de condensación lobar purulenta", "Un derrame pleural bilateral masivo"],
+      "correct": 0,
+      "rationale": "El estrechamiento del lumen bronquial genera un flujo de aire turbulento de alta frecuencia audible dominantemente durante la espiración."
+    },
+    {
+      "question": "Al realizar la palpación superficial del abdomen de un paciente con peritonitis generalizada, percibes una resistencia muscular involuntaria, difusa, firme y sumamente dolorosa en toda la pared abdominal. Semiológicamente esto constituye un:",
+      "options": ["Abdomen en tabla", "Plastrón apendicular circunscrito", "Vólvulo de sigmoides palpable", "Signo de Murphy positivo"],
+      "correct": 0,
+      "rationale": "Es la contractura muscular refleja e involuntaria de los músculos de la pared abdominal como mecanismo de defensa ante una inflamación peritoneal extensa."
+    },
+    {
+      "question": "Un paciente que presenta una parálisis facial manifiesta incapacidad para arrugar la frente del lado afectado, cerrar el ojo (lagoftalmos) y desviar la comisura bucal hacia el lado sano. ¿Cómo se clasifica anatómicamente esta lesión?",
+      "options": ["Parálisis facial periférica (o de Bell)", "Parálisis facial central (supranuclear)", "Afectación selectiva del nervio trigémino (V par)", "Lesión del fascículo longitudinal medial"],
+      "correct": 0,
+      "rationale": "La lesión afecta directamente al núcleo o al axón del VII par craneal, comprometiendo tanto las ramas superiores (frente y ojos) como inferiores de la hemicara."
+    },
+    {
+      "question": "¿Qué traduce semiológicamente el hallazgo de un 'choque de la punta' o ápex cardíaco desplazado por debajo del 5.º espacio intercostal izquierdo y por fuera de la línea medioclavicular?",
+      "options": ["Un ventrículo derecho dilatado e hipertrófico primario", "Cardiomegalia a expensas de dilatación del ventrículo izquierdo", "Presencia de un taponamiento cardíaco severo", "Dextrocardia congénita aislada"],
+      "correct": 1,
+      "rationale": "El agrandamiento estructural del ventrículo izquierdo modifica su eje anatómico, proyectando el latido apexiano hacia afuera y hacia abajo."
+    },
+    {
+      "question": "Al explorar el abdomen, la presencia de una circulación colateral venosa visible que irradia en forma de rayos desde la región periumbilical hacia la periferia ('cabeza de medusa') es un signo característico de:",
+      "options": ["Obstrucción de la vena cava superior", "Hipertensión portal por cirrosis hepática", "Trombosis masiva de la vena cava inferior", "Insuficiencia cardíaca derecha aislada con congestión pasiva"],
+      "correct": 1,
+      "rationale": "La revascularización de la vena umbilical remanente en el ligamento redondo desvía la sangre hacia el sistema venoso de la pared abdominal, generando este patrón radial."
+    },
+    {
+      "question": "Un paciente de 45 años con antecedentes de tabaquismo pesado describe un dolor sordo y urente en las extremidades inferiores que aparece sistemáticamente al caminar una distancia fija y que se alivia por completo tras unos minutos de reposo. ¿Cómo se denomina este síntoma?",
+      "options": ["Claudicación intermitente", "Dolor neuropático periférico", "Parestesia posicional", "Flebitis superficial recurrent"],
+      "correct": 0,
+      "rationale": "Es el síntoma clásico de la enfermedad arterial periférica obstructiva, provocado por la isquemia muscular relativa durante el esfuerzo físico."
+    },
+    {
+      "question": "Al realizar la percusión del tórax de un paciente con enfisema pulmonar avanzado o crisis asmática grave, ¿qué sonido esperas encontrar de manera difusa?",
+      "options": ["Matidez hídrica", "Timpanismo abdominal", "Sonoridad pulmonar normal", "Hiperresonancia (o hipersonoridad)"],
+      "correct": 3,
+      "rationale": "El aumento exagerado del contenido aéreo pulmonar (hiperinsuflación) disminuye la densidad tisular, volviendo el sonido percutorio más alto y prolongado."
+    },
+    {
+      "question": "Durante la exploración cardiovascular de un paciente con estenosis mitral, se detecta un ruido chasqueante seco al inicio de la diástole, seguido de un retumbo decreciente. ¿A qué alteración anatómica corresponde este chasquido?",
+      "options": ["Chasquido de apertura mitral", "Clic eyectivo aórtico", "Frote pericárdico diastólico", "Desdoblamiento amplio del segundo ruido"],
+      "correct": 0,
+      "rationale": "Se produce por la súbita tensión de las valvas mitrales engrosadas y estenosadas cuando intentan abrirse al inicio del llenado ventricular."
+    },
+    {
+      "question": "Un paciente con cirrosis hepática avanzada acude a consulta. En el tórax anterior y cuello se aprecian pequeñas dilataciones vasculares cutáneas con un punto central del cual parten ramificaciones finas, que desaparecen a la vitropresión. ¿Qué nombre semiológico reciben?",
+      "options": ["Petequias puntiformes", "Nevos aracniformes (o arañas vasculares)", "Equimosis purpúricas", "Livedo reticularis"],
+      "correct": 1,
+      "rationale": "Son manifestaciones de hiperestrogenismo secundario a la disfunción metabólica hepática, caracterizadas por su arteriola central e irradiación capilar."
+    },
+    {
+      "question": "Frente a un paciente en estado de choque (shock), el médico constata hipotensión, taquicardia, extremidades frías, sudorosas y un tiempo de llanado capilar prolongado (>3 segundos). ¿A qué perfil fisiopatológico orienta esta semiología periférica?",
+      "options": ["Choque distributivo", "Perfil de resistencia vascular disminuida", "Choque de perfil frío o hipodinámico", "Choque anafiláctico grave hiperdinámico"],
+      "correct": 2,
+      "rationale": "La respuesta simpática refleja induce vasoconstricción cutánea intensa para preservar el flujo a órganos nobles, enfriando la periferia."
+    },
+    {
+      "question": "Al evaluar clínicamente a un paciente con sospecha de hipocalcemia severa, inflas el manguito de presión arterial por encima de la presión sistólica durante 3 minutos y observas la aparición de un espasmo doloroso del carpo (mano en partero). ¿Qué signo estás provocando?",
+      "options": ["Signo de Chvostek", "Signo de Trousseau", "Signo de Homans", "Signo de Cullen distal"],
+      "correct": 1,
+      "rationale": "La isquemia local transitoria incrementa la excitabilidad neuromuscular ya alterada por el déficit de calcio, desencadenando la flexión típica de la muñeca y articulaciones metacarpofalángicas."
+    },
+    {
+      "question": "¿Cuál es la interpretación semiológica de encontrar una 'Facies de Luna Llena' (cara redonda, hirsutismo, giba dorsal y eritema malar) en un paciente?",
+      "options": ["Estado avanzado de hipotiroidismo primario (Mixedema)", "Síndrome de Cushing (Hipercortisolismo)", "Insuficiencia suprarrenal crónica (Enfermedad de Addison)", "Facies acromegálica por exceso de hormona de crecimiento"],
+      "correct": 1,
+      "rationale": "El exceso crónico de glucocorticoides modifica la distribución del tejido adiposo hacia la región facial y troncular, induciendo además fragilidad capilar."
+    },
+    {
+      "question": "Un esputo de aspecto herrumbroso (color ladrillo o rojizo-pardo oscuro), espeso y adherente, es un hallazgo macroscópico clásico en la anamnesis de un paciente con:",
+      "options": ["Edema agudo de pulmón cardiogénico", "Neumonía lobar por Streptococcus pneumoniae (Neumococo)", "Bronquiectasias infectadas crónicas", "Carcinoma bronquigénico cavitado"],
+      "correct": 1,
+      "rationale": "El color herrumbroso proviene de la lisis de eritrocitos y la presencia de detritos celulares en los alvéolos durante la fase de hepatización roja."
+    },
+    {
+      "question": "Al realizar la palpación profunda del hipocondrio derecho, se le pide al paciente que realice una inspiración profunda. El paciente interrumpe bruscamente la respiración debido a un dolor agudo cuando los dedos del explorador entran en contacto con el borde vesicular. Este hallazgo describe un:",
+      "options": ["Signo de Murphy positivo", "Signo de McBurney positivo", "Signo de Courvoisier positivo", "Signo de Psoas subhepático"],
+      "correct": 0,
+      "rationale": "Es la maniobra semiológica cardinal para el diagnóstico clínico de colecistitis aguda, evidenciando la inflamación del peritoneo que recubre la vesícula."
+    },
+    {
+      "question": "En el examen físico de las extremidades inferiores de un paciente con sospecha de trombosis venosa profunda, comprimes firmemente los músculos de la pantorrilla contra el plano óseo y se desencadena dolor local. ¿Qué nombre recibe este signo?",
+      "options": ["Signo de Homans", "Signo de Olow", "Signo de Trendelenburg vascular", "Signo de Perthes"],
+      "correct": 1,
+      "rationale": "Es el dolor provocado al presionar los músculos de la pantorrilla contra la tibia, reflejando la inflamación y estasis venosa profunda del miembro."
+    },
+    {
+      "question": "Un ancestral paciente se presenta con un cuadro de obstrucción intestinal. Al percutir el abdomen, notas una zona de gran timpanismo central, y a la inspección destaca una marcada asimetría abdominal con una masa silenciosa que redibuja el contorno de un asa distendida. ¿Qué signo semiológico o sospecha diagnóstica evoca esta distensión asimétrica?",
+      "options": ["Vólvulo de sigmoides (Signo de von Wahl)", "Íleo paralítico generalizado", "Ascitis tabicada", "Perforación gástrica libre"],
+      "correct": 0,
+      "rationale": "El signo de von Wahl describe la presencia de un asa intestinal distendida de forma fija y asimétrica con timpanismo, típica del vólvulo."
+    },
+    {
+      "question": "Al auscultar el tórax anterior de un paciente con pericarditis aguda, percibes un ruido rudo, superficial, que semeja el frotar de dos trozos de cuero, audible tanto en sístole como en diástole y que aumenta al inclinar al paciente hacia adelante. ¿Qué hallazgo es este?",
+      "options": ["Soplo cardiaco sistólico regurgitante", "Frote pericárdico", "Frotes pleurales basales", "Estertor crujiente de parénquima"],
+      "correct": 1,
+      "rationale": "Es producido por el roce de las hojas visceral y parietal del pericardio inflamadas y desprovistas de su lubricación líquida normal."
+    },
+    {
+      "question": "Durante el examen neurológico, se observa que el paciente presenta una caída lenta y progresiva de un miembro superior cuando se le solicita mantener ambos brazos extendidos hacia adelante con los ojos cerrados. ¿Qué evalúa esta maniobra?",
+      "options": ["Maniobra de Mingazzini; evalúa déficit motor piramidal leve.", "Signo de Romberg; evalúa exclusivamente la metría cerebelosa lateral.", "Fenómeno de Gegenhalten; evalúa rigidez extrapiramidal por daño estriatal.", "Prueba de la marcha en tándem; evalúa la función vestibular central."],
+      "correct": 0,
+      "rationale": "Permite detectar paresias sutiles de la vía corticoespinal que no son evidentes en la movilización pasiva inicial."
+    },
+    {
+      "question": "Frente a un paciente con insuficiencia renal crónica, se observa la coloración cutánea pálida con un tinte cetrino (amarillento-pardo) y se describe un olor peculiar en el aliento similar al amoníaco o pescado rancio. ¿Cómo se denomina este hallazgo del aliento?",
+      "options": ["Fetidez hepática (Foetor hepaticus)", "Aliento urémico (Foetor uremicus)", "Aliento cetónico (frutas pasadas)", "Halitosis esofágica por divertículo"],
+      "correct": 1,
+      "rationale": "Es causado por la degradación de los altos niveles de urea en la saliva por parte de la microflora bacteriana oral, liberando amoníaco."
+    },
+    {
+      "question": "En la exploración de las articulaciones de las manos de un paciente con sospecha de Osteoartritis (artrosis crónica), encuentras nódulos óseos duros localizados en las articulaciones interfalángicas distales. ¿Qué nombre reciben?",
+      "options": ["Nódulos de Bouchard", "Nódulos de Heberden", "Tofos gotosos periarticulares", "Nódulos reumatoides subcutáneos"],
+      "correct": 1,
+      "rationale": "Representan osteofitos marginales característicos de la artrosis degenerativa en las falanges terminales."
+    },
+    {
+      "question": "Al realizar la palpación de los pulsos arteriales, notas que la amplitud de la onda del pulso disminuye significativamente (más de 10 mmHg en la presión sistólica) durante la inspiración normal del paciente. Este signo es conocido como:",
+      "options": ["Pulso dicroto", "Pulso paradójico", "Pulso biferiens", "Pulso amplio o saltón"],
+      "correct": 1,
+      "rationale": "Es la exageración de un fenómeno fisiológico, clásico en el taponamiento cardíaco, donde la expansión del ventrículo derecho comprime el ventrículo izquierdo debido a la rigidez pericárdica."
+    },
+    {
+      "question": "Un paciente con hipertiroidismo (Enfermedad de Graves-Basedow) muestra una mirada fija con protrusión bilateral de los globos oculares fuera de la órbita. ¿Cuál es el término clínico para este signo?",
+      "options": ["Exoftalmos (o proptosis)", "Ptosis palpebral infiltrativa", "Lagoftalmos cicatrizal", "Ectropión senil"],
+      "correct": 0,
+      "rationale": "Es secundario a la infiltración inflamatoria y acumulación de glucosaminoglucanos en los músculos extraoculares y la grasa retroorbitaria."
+    },
+    {
+      "question": "Frente a un cuadro de dolor abdominal agudo, localizas el punto medio de una línea imaginaria trazada entre el ombligo y la espina ilíaca anterosuperior derecha. La palpación profunda de este punto exacto despierta un dolor exquisito e intenso. ¿Qué estructura estás evaluando?",
+      "options": ["El punto cístico (Vesícula)", "El punto de McBurney (Apéndice)", "El punto ureteral medio", "El punto de Morris izquierdo"],
+      "correct": 1,
+      "rationale": "Es el punto de máxima correspondencia dolorosa con la base apendicular en anatomía de superficie (específicamente en la unión del tercio externo con el medio)."
+    },
+    {
+      "question": "Al auscultar los campos pulmonares de un paciente con neumonía en fase de resolución, percibes ruidos discontinuos, cortos, húmedos, que simulan el estallido de pequeñas burbujas de aire al final de la inspiración y que no se modifican con la tos. ¿Qué nombre semiológico preciso reciben?",
+      "options": ["Estertores crepitantes", "Roncus de vía central", "Estridor inspiratorio", "Sibilancias basales"],
+      "correct": 0,
+      "rationale": "Se originan por la apertura brusca de alvéolos colapsados o llenos de exudado fluido al final de la fase inspiratoria."
+    },
+    {
+      "question": "Durante la exploración de la marcha, notas que el paciente camina manteniendo una base de sustentación muy amplia (piernas abiertas), con pasos irregulares, vacilantes y mirando constantemente el suelo para no perder el equilibrio. Esta marcha se clasifica como:",
+      "options": ["Marcha espástica o de segador", "Marcha atáxica (cerebelosa o sensitiva)", "Marcha festinante parkinsoniana", "Marcha coreica de vaivén"],
+      "correct": 1,
+      "rationale": "Refleja la pérdida de la coordinación motora automática (cerebelo) o del sentido de la posición espacial (vías cordonal posterior), requiriendo control visual."
+    }
+];
+
+    let currentQuestionIndex = 0;
+    let score = 100;
+    let errorsCount = 0;
+
+    const questionCounter = document.getElementById('question-counter');
+    const scoreDisplay = document.getElementById('score-display');
+    const progressBarFill = document.getElementById('progress-bar-fill');
+    const questionTxt = document.getElementById('question-txt');
+    const optionsBlock = document.getElementById('options-block');
+    const feedbackBlock = document.getElementById('feedback-block');
+    const nextButton = document.getElementById('next-button');
+    const gameScreen = document.getElementById('game-screen');
+    const resultScreen = document.getElementById('result-screen');
+    const finalScoreTxt = document.getElementById('final-score-txt');
+    const statsTxt = document.getElementById('stats-txt');
+    const performanceMessage = document.getElementById('performance-message');
+
+    function updateScoreBadge() {
+        scoreDisplay.innerText = `Score: ${score}`;
+        if (score > 70) {
+            scoreDisplay.style.borderColor = "rgba(16, 185, 129, 0.4)";
+            scoreDisplay.style.color = "var(--success-neon)";
+            scoreDisplay.style.background = "rgba(16, 185, 129, 0.1)";
+            scoreDisplay.style.boxShadow = "0 0 15px rgba(16, 185, 129, 0.1)";
+        } else if (score > 40) {
+            scoreDisplay.style.borderColor = "rgba(245, 158, 11, 0.4)";
+            scoreDisplay.style.color = "var(--warning-neon)";
+            scoreDisplay.style.background = "rgba(245, 158, 11, 0.1)";
+            scoreDisplay.style.boxShadow = "0 0 15px rgba(245, 158, 11, 0.1)";
+        } else {
+            scoreDisplay.style.borderColor = "rgba(239, 68, 68, 0.4)";
+            scoreDisplay.style.color = "var(--danger-neon)";
+            scoreDisplay.style.background = "rgba(239, 68, 68, 0.1)";
+            scoreDisplay.style.boxShadow = "0 0 15px rgba(239, 68, 68, 0.1)";
+        }
+    }
+
+    function loadQuestion() {
+        const currentQuestion = quizData[currentQuestionIndex];
+        
+        questionCounter.innerText = `Pregunta ${currentQuestionIndex + 1} de ${quizData.length}`;
+        updateScoreBadge();
+        progressBarFill.style.width = `${((currentQuestionIndex) / quizData.length) * 100}%`;
+        
+        questionTxt.innerText = currentQuestion.question;
+        
+        feedbackBlock.style.display = 'none';
+        feedbackBlock.classList.remove('show');
+        nextButton.style.display = 'none';
+
+        optionsBlock.innerHTML = '';
+        currentQuestion.options.forEach((option, index) => {
+            const button = document.createElement('button');
+            button.className = 'option-btn';
+            button.innerText = option;
+            button.onclick = () => selectOption(index);
+            optionsBlock.appendChild(button);
+        });
+    }
+
+    function selectOption(selectedIndex) {
+        const currentQuestion = quizData[currentQuestionIndex];
+        const buttons = optionsBlock.getElementsByClassName('option-btn');
+
+        for (let button of buttons) {
+            button.disabled = true;
+        }
+
+        if (selectedIndex === currentQuestion.correct) {
+            buttons[selectedIndex].classList.add('correct');
+        } else {
+            buttons[selectedIndex].classList.add('incorrect');
+            buttons[currentQuestion.correct].classList.add('correct');
+            
+            score = Math.max(0, score - 10);
+            errorsCount++;
+            updateScoreBadge();
+        }
+
+        feedbackBlock.innerHTML = `<strong>Justificación Clínica:</strong> ${currentQuestion.rationale}`;
+        feedbackBlock.classList.add('show');
+        
+        nextButton.style.display = 'block';
+    }
+
+    function nextQuestion() {
+        currentQuestionIndex++;
+        if (currentQuestionIndex < quizData.length) {
+            loadQuestion();
+        } else {
+            showResults();
+        }
+    }
+
+    function showResults() {
+        progressBarFill.style.width = '100%';
+        gameScreen.style.display = 'none';
+        resultScreen.style.display = 'block';
+        
+        finalScoreTxt.innerText = score;
+        statsTxt.innerText = `Errores cometidos: ${errorsCount}`;
+
+        if (score >= 90) {
+            performanceMessage.innerText = "¡Nivel de excelencia impecable! Su dominio y razonamiento en Semiología Médica es sobresaliente.";
+            finalScoreTxt.style.color = "var(--success-neon)";
+            finalScoreTxt.style.textShadow = "0 0 30px rgba(16, 185, 129, 0.3)";
+        } else if (score >= 60) {
+            performanceMessage.innerText = "¡Buen desempeño! Estructura de diagnóstico sólida, con áreas menores de oportunidad para afinar detalles analíticos.";
+            finalScoreTxt.style.color = "var(--warning-neon)";
+            finalScoreTxt.style.textShadow = "0 0 30px rgba(245, 158, 11, 0.3)";
+        } else {
+            performanceMessage.innerText = "Evaluación finalizada. Un excelente punto de partida para identificar brechas de conocimiento a través del aprendizaje basado en problemas (ABP).";
+            finalScoreTxt.style.color = "var(--danger-neon)";
+            finalScoreTxt.style.textShadow = "0 0 30px rgba(239, 68, 68, 0.3)";
+        }
+    }
+
+    function resetQuiz() {
+        currentQuestionIndex = 0;
+        score = 100;
+        errorsCount = 0;
+        gameScreen.style.display = 'block';
+        resultScreen.style.display = 'none';
+        loadQuestion();
+    }
+
+    loadQuestion();
+</script>
+
+</body>
+</html>
